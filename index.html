@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KarinaJ · Inventory Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --indigo-950:#1A2438;
+    --indigo-900:#22304A;
+    --indigo-700:#3A4F73;
+    --indigo-500:#4A6491;
+    --indigo-300:#9DB4D4;
+    --indigo-100:#DEE7F2;
+    --wash-bg:#EFF2F6;
+    --paper:#FCFDFE;
+    --ink:#1D2839;
+    --ink-soft:#5A6B84;
+    --stitch:#D9A441;
+    --copper:#B87333;
+    --ecru:#F5F1E8;
+    --ok:#3E7A54;
+    --warn:#A65B2A;
+    --line:#D8DFE9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Archivo',system-ui,sans-serif;
+    background:var(--wash-bg);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:'IBM Plex Mono',monospace;font-weight:600;font-variant-numeric:tabular-nums}
+
+  /* ── Header ──────────────────────────────── */
+  header{
+    background:var(--indigo-950);
+    color:#fff;
+    padding:26px 32px 22px;
+    position:relative;
+  }
+  header::after{
+    content:"";
+    position:absolute;left:0;right:0;bottom:0;height:0;
+    border-bottom:3px dashed var(--stitch);
+  }
+  .hd-eyebrow{
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--indigo-300);font-weight:600;margin-bottom:4px;
+  }
+  h1{
+    font-family:'Zilla Slab',serif;font-weight:700;font-size:30px;
+    letter-spacing:.01em;
+  }
+  h1 .lt{color:var(--stitch)}
+  .hd-meta{
+    margin-top:6px;font-size:12.5px;color:var(--indigo-300);
+  }
+  .hd-meta .num{font-weight:500}
+
+  /* ── Layout ──────────────────────────────── */
+  .wrap{
+    max-width:1240px;margin:0 auto;padding:26px 24px 60px;
+    display:grid;grid-template-columns:330px 1fr;gap:22px;
+    align-items:start;
+  }
+  @media (max-width:900px){
+    .wrap{grid-template-columns:1fr}
+  }
+
+  /* ── Cards ───────────────────────────────── */
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px 18px 16px;
+    box-shadow:0 1px 3px rgba(29,40,57,.06);
+  }
+  .card + .card{margin-top:16px}
+  .card h2{
+    font-family:'Zilla Slab',serif;font-size:16px;font-weight:600;
+    margin-bottom:2px;
+  }
+  .card .sub{
+    font-size:12px;color:var(--ink-soft);margin-bottom:12px;
+  }
+  .stitched{
+    border:none;
+    outline:2px dashed var(--stitch);
+    outline-offset:-6px;
+    background:var(--paper);
+  }
+
+  /* ── Inputs ──────────────────────────────── */
+  .field{margin-bottom:13px}
+  .field:last-child{margin-bottom:2px}
+  label{
+    display:block;font-size:12px;font-weight:600;color:var(--ink);
+    margin-bottom:4px;
+  }
+  label .hint{font-weight:400;color:var(--ink-soft)}
+  input[type=number], input[type=text]{
+    width:100%;padding:8px 10px;font-size:14px;
+    font-family:'IBM Plex Mono',monospace;font-weight:500;
+    border:1px solid var(--line);border-radius:6px;
+    background:#fff;color:var(--ink);
+  }
+  input[type=number]:focus, input[type=range]:focus-visible{
+    outline:2px solid var(--indigo-500);outline-offset:1px;border-color:var(--indigo-500);
+  }
+  .range-row{display:flex;align-items:center;gap:12px}
+  input[type=range]{
+    flex:1;accent-color:var(--indigo-700);height:4px;
+  }
+  .range-val{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:16px;
+    min-width:56px;text-align:right;color:var(--indigo-900);
+  }
+
+  .mix-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mix-grid.five{grid-template-columns:repeat(5,1fr)}
+  .mix-item label{font-size:10.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-soft)}
+  .mix-item input{padding:6px 6px;font-size:13px;text-align:center}
+  .mix-sum{
+    font-size:11px;margin-top:6px;color:var(--ink-soft);
+  }
+  .mix-sum.bad{color:#A03232;font-weight:600}
+
+  details{
+    border-top:1px solid var(--line);margin-top:14px;padding-top:10px;
+  }
+  summary{
+    cursor:pointer;font-size:12.5px;font-weight:600;color:var(--indigo-700);
+    user-select:none;list-style:none;display:flex;align-items:center;gap:6px;
+  }
+  summary::before{content:"›";font-size:15px;transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  details .adv{margin-top:12px}
+  .adv .field{margin-bottom:10px}
+
+  /* ── Scenario cards ──────────────────────── */
+  .scen-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:640px){.scen-row{grid-template-columns:1fr}}
+  .scen{
+    border-radius:10px;padding:14px 16px;color:#fff;position:relative;overflow:hidden;
+  }
+  .scen .tag{
+    font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;
+    opacity:.85;
+  }
+  .scen .big{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:30px;
+    margin:2px 0 0;line-height:1.15;
+  }
+  .scen .unit-lbl{font-size:11px;opacity:.8}
+  .scen .mult{
+    position:absolute;top:12px;right:14px;font-family:'IBM Plex Mono',monospace;
+    font-size:11px;opacity:.75;
+  }
+  .scen.light{background:var(--indigo-300);color:var(--indigo-950)}
+  .scen.light .tag,.scen.light .unit-lbl,.scen.light .mult{opacity:.72}
+  .scen.mid{background:var(--indigo-500)}
+  .scen.raw{background:var(--indigo-950)}
+  .scen .wash-note{font-size:10px;opacity:.65;margin-top:6px;font-style:italic}
+
+  /* ── Hero recommendation ─────────────────── */
+  .hero-run{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 26px;
+    padding:4px 4px 2px;
+  }
+  .hero-run .big{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:52px;
+    color:var(--indigo-950);line-height:1;
+  }
+  .hero-run .big small{font-size:18px;color:var(--ink-soft);font-weight:500}
+  .hero-logic{
+    font-size:12.5px;color:var(--ink-soft);
+  }
+  .hero-logic .num{color:var(--ink);font-weight:600}
+
+  /* ── Cutting ticket table ────────────────── */
+  table{
+    width:100%;border-collapse:collapse;font-size:13px;
+  }
+  th,td{
+    padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);
+  }
+  th{
+    font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:600;border-bottom:2px solid var(--indigo-900);
+  }
+  th:first-child,td:first-child{text-align:left}
+  td{font-family:'IBM Plex Mono',monospace;font-weight:500}
+  td:first-child{font-family:'Archivo';font-weight:600;font-size:12.5px}
+  tr.total td{
+    border-top:2px solid var(--indigo-900);border-bottom:none;
+    font-weight:600;background:var(--indigo-100);
+  }
+  .tbl-note{font-size:11px;color:var(--ink-soft);margin-top:8px}
+
+  /* ── Fabric optimizer ────────────────────── */
+  .fab-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+  @media (max-width:640px){.fab-grid{grid-template-columns:1fr}}
+  .fab-opt{
+    border:1.5px solid var(--line);border-radius:8px;padding:13px 14px;position:relative;
+  }
+  .fab-opt.best{border-color:var(--ok);background:#F4F9F5}
+  .fab-opt .opt-tag{
+    font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;
+    color:var(--ink-soft);
+  }
+  .fab-opt.best .opt-tag{color:var(--ok)}
+  .fab-opt .opt-cost{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:24px;margin:3px 0 1px;
+  }
+  .fab-opt .opt-det{font-size:11.5px;color:var(--ink-soft)}
+  .best-badge{
+    position:absolute;top:11px;right:12px;font-size:10px;font-weight:700;
+    color:#fff;background:var(--ok);padding:2px 8px;border-radius:20px;
+    letter-spacing:.05em;
+  }
+  .fab-summary{
+    margin-top:12px;font-size:12.5px;color:var(--ink);
+    background:var(--ecru);border-radius:6px;padding:10px 12px;
+    border-left:3px solid var(--stitch);
+  }
+
+  /* ── Reorder / timeline ──────────────────── */
+  .stock-input{
+    background:var(--ecru);border:1px solid #E6DFCF;border-radius:8px;
+    padding:11px 13px;margin:14px 0 4px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .stock-input label{margin-bottom:0;flex:1;min-width:180px}
+  .stock-input input{max-width:140px}
+  /* ── When / How-much answers ─────────────── */
+  .answer-row{
+    display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;
+  }
+  @media (max-width:560px){.answer-row{grid-template-columns:1fr}}
+  .answer-box{
+    border:1px solid var(--line);border-radius:9px;padding:13px 15px;
+    background:var(--paper);
+  }
+  .answer-box.act-now{background:#FBF1EC;border-color:#E6B9A2}
+  .answer-box.act-soon{background:#FBF7EC;border-color:#E8D9A8}
+  .answer-box.act-ok{background:#F1F7F3;border-color:#B9D9C4}
+  .answer-lbl{
+    font-size:11px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--ink-soft);font-weight:600;margin-bottom:3px;
+  }
+  .answer-big{
+    font-family:'Zilla Slab',serif;font-weight:700;font-size:23px;
+    color:var(--indigo-950);line-height:1.15;
+  }
+  #howMuch{font-family:'IBM Plex Mono',monospace;font-size:30px}
+  .answer-box.act-now .answer-big{color:var(--warn)}
+  .answer-note{font-size:11.5px;color:var(--ink-soft);margin-top:3px}
+
+  /* ── Timeline ────────────────────────────── */
+  .tl-wrap{margin-top:22px;padding:0 6px}
+  .tl-track{
+    position:relative;height:6px;border-radius:3px;
+    background:var(--indigo-100);margin:26px 0 4px;
+  }
+  .tl-progress{
+    position:absolute;left:0;top:0;bottom:0;border-radius:3px;
+    background:var(--indigo-500);transition:width .35s ease;
+  }
+  .tl-marker{position:absolute;top:50%;transform:translate(-50%,-50%);width:0}
+  .tl-marker::after{
+    content:"";display:block;width:11px;height:11px;border-radius:50%;
+    transform:translate(-50%,-0%);margin-top:-5px;
+    background:#fff;border:2.5px solid var(--indigo-500);
+  }
+  .tl-marker span{
+    position:absolute;top:-20px;left:50%;transform:translateX(-50%);
+    font-size:10px;letter-spacing:.03em;font-weight:600;white-space:nowrap;
+    color:var(--ink-soft);transition:opacity .2s;
+  }
+  .tl-marker.tl-order::after{border-color:var(--copper);width:13px;height:13px;background:var(--stitch)}
+  .tl-marker.tl-order span{color:var(--copper);font-weight:700;top:-21px}
+  .tl-marker.tl-order.hide-label span{opacity:0}
+  .tl-marker.tl-empty::after{border-color:var(--ink-soft)}
+  /* edge labels anchor to their own side so they never overflow the card */
+  .tl-marker.tl-empty span{left:auto;right:0;transform:none;text-align:right}
+  .tl-marker.tl-today span{left:0;transform:none}
+  .tl-scale{
+    position:relative;height:14px;margin-top:8px;
+    font-size:10.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;
+  }
+  .tl-scale .sc-now{position:absolute;left:0}
+  .tl-scale .sc-empty{position:absolute;right:0;text-align:right}
+  .tl-scale .sc-order{position:absolute;transform:translateX(-50%);white-space:nowrap;transition:opacity .2s}
+  .tl-scale .sc-order.hide-label{opacity:0}
+
+  /* ── Margin strip ─────────────────────────── */
+  .margin-strip{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+  }
+  @media (max-width:640px){.margin-strip{grid-template-columns:repeat(2,1fr)}}
+  .ms-item{text-align:center;padding:8px 4px}
+  .ms-item .ms-lbl{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+  .ms-item .ms-val{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:20px;color:var(--indigo-950)}
+
+  .chart-box{position:relative;height:270px;margin-top:6px}
+
+  footer{
+    max-width:1240px;margin:0 auto;padding:0 24px 40px;
+    font-size:11px;color:var(--ink-soft);
+  }
+  footer .num{font-weight:500}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hd-eyebrow">Production Cycle No. 2 &nbsp;·&nbsp; Planning Tool</div>
+  <h1>KarinaJ <span class="lt">/</span> Inventory Planner</h1>
+  <div class="hd-meta">Adaptive slip-on denim &nbsp;·&nbsp; 4 styles × 5 sizes &nbsp;·&nbsp; presets from Saitex, Charming &amp; Dantful purchase orders (<span class="num">2026</span>)</div>
+</header>
+
+<div class="wrap">
+
+  <!-- ═══════════ LEFT: INPUTS ═══════════ -->
+  <div>
+    <div class="card">
+      <h2>Customer reach</h2>
+      <div class="sub">How many people can KarinaJ reach each month?</div>
+      <div class="field">
+        <label for="emailList">Email list size <span class="hint">(subscribers)</span></label>
+        <input type="number" id="emailList" value="3500" min="0" step="100">
+      </div>
+      <div class="field">
+        <label for="socialReach">Social reach <span class="hint">(monthly impressions)</span></label>
+        <input type="number" id="socialReach" value="80000" min="0" step="5000">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Retail price</h2>
+      <div class="sub">Working range $150–170 (≈60% margin on ~$65 cost)</div>
+      <div class="field">
+        <label for="price">Retail price <span class="hint">($ per unit)</span></label>
+        <input type="number" id="price" value="160" min="0" step="1">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Style mix</h2>
+      <div class="sub">Share of demand by style × wash (current run allocation)</div>
+      <div class="mix-grid">
+        <div class="mix-item"><label for="mixLS">Light Straight</label><input type="number" id="mixLS" value="27" min="0" max="100"></div>
+        <div class="mix-item"><label for="mixLB">Light Bootcut</label><input type="number" id="mixLB" value="18" min="0" max="100"></div>
+        <div class="mix-item"><label for="mixMS">Med. Straight</label><input type="number" id="mixMS" value="33" min="0" max="100"></div>
+        <div class="mix-item"><label for="mixMB">Med. Bootcut</label><input type="number" id="mixMB" value="22" min="0" max="100"></div>
+      </div>
+      <div class="mix-sum" id="styleSum">Sums to 100%</div>
+    </div>
+
+    <div class="card">
+      <h2>Size curve</h2>
+      <div class="sub">From Kickstarter order data</div>
+      <div class="mix-grid five">
+        <div class="mix-item"><label for="szXS">XS</label><input type="number" id="szXS" value="10" min="0" max="100"></div>
+        <div class="mix-item"><label for="szS">S</label><input type="number" id="szS" value="25" min="0" max="100"></div>
+        <div class="mix-item"><label for="szM">M</label><input type="number" id="szM" value="30" min="0" max="100"></div>
+        <div class="mix-item"><label for="szL">L</label><input type="number" id="szL" value="25" min="0" max="100"></div>
+        <div class="mix-item"><label for="szXL">XL</label><input type="number" id="szXL" value="10" min="0" max="100"></div>
+      </div>
+      <div class="mix-sum" id="sizeSum">Sums to 100%</div>
+
+      <details>
+        <summary>Advanced assumptions</summary>
+        <div class="adv">
+          <div class="field"><label for="emailCVR">Email conversion rate <span class="hint">(%, placeholder)</span></label><input type="number" id="emailCVR" value="4" min="0" max="100" step="0.5"></div>
+          <div class="field"><label for="socialCVR">Social conversion rate <span class="hint">(% of impressions, placeholder)</span></label><input type="number" id="socialCVR" value="0.05" min="0" max="100" step="0.01"></div>
+          <div class="field"><label for="wom">Word-of-mouth multiplier</label><input type="number" id="wom" value="1.15" min="1" max="3" step="0.05"></div>
+          <div class="field"><label for="scDown">Downside multiplier</label><input type="number" id="scDown" value="0.6" min="0.1" max="1" step="0.05"></div>
+          <div class="field"><label for="scUp">Upside multiplier</label><input type="number" id="scUp" value="1.55" min="1" max="4" step="0.05"></div>
+          <div class="field"><label for="buffer">Production buffer <span class="hint">(% above base demand)</span></label><input type="number" id="buffer" value="10" min="0" max="50" step="5"></div>
+          <div class="field"><label for="denimYield">Denim yield <span class="hint">(yd / unit)</span></label><input type="number" id="denimYield" value="2.5" min="1" max="5" step="0.1"></div>
+          <div class="field"><label for="overage">Fabric overage <span class="hint">(% waste allowance)</span></label><input type="number" id="overage" value="10" min="0" max="30" step="1"></div>
+          <div class="field"><label for="denimBase">Denim base price <span class="hint">($/yd at ≥3,000 yd)</span></label><input type="number" id="denimBase" value="3.27" min="0.5" max="20" step="0.01"></div>
+          <div class="field"><label for="denimPrem">Below-MOQ premium <span class="hint">(× base)</span></label><input type="number" id="denimPrem" value="1.5" min="1" max="3" step="0.05"></div>
+          <div class="field"><label for="moqYds">Saitex minimum <span class="hint">(yards)</span></label><input type="number" id="moqYds" value="3000" min="500" max="10000" step="100"></div>
+          <div class="field"><label for="leadWeeks">Total lead time <span class="hint">(weeks)</span></label><input type="number" id="leadWeeks" value="21" min="4" max="40" step="1"></div>
+          <div class="field"><label for="safetyWeeks">Safety stock <span class="hint">(weeks of demand)</span></label><input type="number" id="safetyWeeks" value="4" min="0" max="12" step="1"></div>
+          <div class="field"><label for="unitCogs">Unit cost <span class="hint">($, all-in landed)</span></label><input type="number" id="unitCogs" value="65" min="10" max="150" step="1"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ═══════════ RIGHT: OUTPUTS ═══════════ -->
+  <div>
+    <!-- Scenario cards -->
+    <div class="scen-row">
+      <div class="scen light">
+        <div class="tag">Downside</div>
+        <div class="mult" id="multDown">×0.60</div>
+        <div class="big" id="demDown">—</div>
+        <div class="unit-lbl">units · 12-month demand</div>
+        <div class="wash-note">light wash</div>
+      </div>
+      <div class="scen mid">
+        <div class="tag">Base</div>
+        <div class="mult">×1.00</div>
+        <div class="big" id="demBase">—</div>
+        <div class="unit-lbl">units · 12-month demand</div>
+        <div class="wash-note">medium wash</div>
+      </div>
+      <div class="scen raw">
+        <div class="tag">Upside</div>
+        <div class="mult" id="multUp">×1.55</div>
+        <div class="big" id="demUp">—</div>
+        <div class="unit-lbl">units · 12-month demand</div>
+        <div class="wash-note">raw indigo</div>
+      </div>
+    </div>
+
+    <!-- Chart -->
+    <div class="card" style="margin-top:16px">
+      <h2>Monthly demand · next 12 months</h2>
+      <div class="sub">Email + social channels with launch-spike decay and gradual social ramp</div>
+      <div class="chart-box"><canvas id="demandChart"></canvas></div>
+    </div>
+
+    <!-- Recommended run -->
+    <div class="card stitched" style="margin-top:16px">
+      <h2>Recommended production run</h2>
+      <div class="sub">Base demand + buffer, less inventory already on hand</div>
+      <div class="hero-run">
+        <div class="big"><span id="recRun">—</span> <small>units</small></div>
+        <div class="hero-logic">
+          = base <span class="num" id="lgBase">—</span> × <span class="num" id="lgBuf">1.10</span> buffer − <span class="num" id="lgHand">400</span> on hand
+        </div>
+      </div>
+    </div>
+
+    <!-- Cutting ticket -->
+    <div class="card" style="margin-top:16px">
+      <h2>Cutting ticket · size × style allocation</h2>
+      <div class="sub">Recommended run split by style mix and size curve</div>
+      <table id="ticket">
+        <thead>
+          <tr><th>Size</th><th>Light Straight</th><th>Light Bootcut</th><th>Med. Straight</th><th>Med. Bootcut</th><th>Total</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="tbl-note">Rounded to whole units — row and column totals may differ from exact percentages by ±1.</div>
+    </div>
+
+    <!-- Fabric optimizer -->
+    <div class="card" style="margin-top:16px">
+      <h2>Denim fabric order · Saitex</h2>
+      <div class="sub">Below <span class="num" id="fabMoqLbl">3,000</span> yd, price carries a <span class="num" id="fabPremLbl">1.5×</span> premium — sometimes the bigger order is cheaper</div>
+      <div class="fab-grid">
+        <div class="fab-opt" id="optNeed">
+          <div class="opt-tag">Order what you need</div>
+          <div class="opt-cost num" id="costNeed">—</div>
+          <div class="opt-det" id="detNeed">—</div>
+        </div>
+        <div class="fab-opt" id="optMoq">
+          <div class="opt-tag">Order the 3,000-yd minimum</div>
+          <div class="opt-cost num" id="costMoq">—</div>
+          <div class="opt-det" id="detMoq">—</div>
+        </div>
+      </div>
+      <div class="fab-summary" id="fabSummary">—</div>
+    </div>
+
+    <!-- Reorder trigger -->
+    <div class="card" style="margin-top:16px">
+      <h2>Reordering</h2>
+      <div class="sub">Because the full pipeline takes ≈ <span class="num" id="ltLbl">21</span> weeks (fabric ~2 mo · ship + customs ~6 wk · manufacture + wash ~6 wk · delivery ~1 wk), the order has to go in well before stock runs out.</div>
+      <div class="stock-input">
+        <label for="onHand">Current stock level <span class="hint">(units in hand right now)</span></label>
+        <input type="number" id="onHand" value="400" min="0" step="10">
+      </div>
+
+      <!-- Two headline answers -->
+      <div class="answer-row">
+        <div class="answer-box" id="whenBox">
+          <div class="answer-lbl">When to order</div>
+          <div class="answer-big" id="whenVerdict">—</div>
+          <div class="answer-note" id="whenNote">—</div>
+        </div>
+        <div class="answer-box">
+          <div class="answer-lbl">How much to order</div>
+          <div class="answer-big" id="howMuch">—</div>
+          <div class="answer-note" id="howMuchNote">next production run</div>
+        </div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="tl-wrap">
+        <div class="tl-track">
+          <div class="tl-progress" id="tlProgress"></div>
+          <div class="tl-marker tl-today" style="left:0%"><span>Today</span></div>
+          <div class="tl-marker tl-order" id="tlOrder"><span>Place order</span></div>
+          <div class="tl-marker tl-empty" style="left:100%"><span>Stock out</span></div>
+        </div>
+        <div class="tl-scale">
+          <span class="sc-now">now</span>
+          <span class="sc-order" id="tlOrderWk">—</span>
+          <span class="sc-empty" id="tlEmptyWk">—</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Margin strip -->
+    <div class="card" style="margin-top:16px">
+      <h2>Quick economics · base scenario</h2>
+      <div class="margin-strip">
+        <div class="ms-item"><div class="ms-lbl">Retail price</div><div class="ms-val" id="msPrice">—</div></div>
+        <div class="ms-item"><div class="ms-lbl">Unit cost</div><div class="ms-val" id="msCogs">—</div></div>
+        <div class="ms-item"><div class="ms-lbl">Margin</div><div class="ms-val" id="msMargin">—</div></div>
+        <div class="ms-item"><div class="ms-lbl">12-mo revenue</div><div class="ms-val" id="msRev">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Presets sourced from: Saitex PO (denim <span class="num">$4.90</span>/yd paid on a below-minimum order · base ≈ <span class="num">$3.27</span>/yd),
+  knit jersey PO (<span class="num">$6.85</span>/yd + 10% tariff), Charming trims (≈<span class="num">$1.21</span>/unit),
+  Dantful ocean freight (<span class="num">$1,584</span>/shipment), LA manufacturing (<span class="num">$38</span>/unit).
+  Conversion rates are placeholders pending live campaign data — adjust under Advanced assumptions.
+</footer>
+
+<script>
+// ── Model constants ─────────────────────────────────────────────
+const EMAIL_RAMP  = [1.00,0.15,0.12,0.10,0.08,0.07,0.06,0.05,0.05,0.04,0.04,0.04];
+const SOCIAL_RAMP = [0.50,0.70,0.90,1.00,1.10,1.20,1.30,1.30,1.30,1.40,1.40,1.50];
+const MONTHS = ["M1","M2","M3","M4","M5","M6","M7","M8","M9","M10","M11","M12"];
+
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value) || 0;
+const fmtI = n => n.toLocaleString("en-US",{maximumFractionDigits:0});
+const fmt$ = n => "$" + n.toLocaleString("en-US",{maximumFractionDigits:0});
+
+let chart = null;
+
+function calc(){
+  // ── inputs ──
+  const emailList = num("emailList"),
+        socialReach = num("socialReach"),
+        onHand = num("onHand"),
+        price = num("price"),
+        eCVR = num("emailCVR")/100,
+        sCVR = num("socialCVR")/100,
+        wom = num("wom"),
+        scDown = num("scDown"),
+        scUp = num("scUp"),
+        buffer = 1 + num("buffer")/100,
+        yieldYd = num("denimYield"),
+        overage = 1 + num("overage")/100,
+        basePx = num("denimBase"),
+        prem = num("denimPrem"),
+        moqYds = num("moqYds"),
+        leadWks = num("leadWeeks"),
+        safeWks = num("safetyWeeks"),
+        cogs = num("unitCogs");
+
+  const styleMix = [num("mixLS"),num("mixLB"),num("mixMS"),num("mixMB")];
+  const sizeMix  = [num("szXS"),num("szS"),num("szM"),num("szL"),num("szXL")];
+
+  // mix validation
+  const sSum = styleMix.reduce((a,b)=>a+b,0);
+  const zSum = sizeMix.reduce((a,b)=>a+b,0);
+  $("styleSum").textContent = sSum===100 ? "Sums to 100%" : `Sums to ${sSum}% — adjust to 100%`;
+  $("styleSum").className = "mix-sum" + (sSum===100?"":" bad");
+  $("sizeSum").textContent = zSum===100 ? "Sums to 100%" : `Sums to ${zSum}% — adjust to 100%`;
+  $("sizeSum").className = "mix-sum" + (zSum===100?"":" bad");
+
+  // ── monthly base demand ──
+  const monthly = MONTHS.map((_,i)=>{
+    const e = emailList * eCVR * EMAIL_RAMP[i] * wom;
+    const s = socialReach * sCVR * SOCIAL_RAMP[i] * wom;
+    return e + s;
+  });
+  const base = monthly.reduce((a,b)=>a+b,0);
+  const down = base * scDown, up = base * scUp;
+
+  $("demDown").textContent = fmtI(down);
+  $("demBase").textContent = fmtI(base);
+  $("demUp").textContent   = fmtI(up);
+  $("multDown").textContent = "×" + scDown.toFixed(2);
+  $("multUp").textContent   = "×" + scUp.toFixed(2);
+
+  // ── recommended run ──
+  const rec = Math.max(0, Math.round(base * buffer - onHand));
+  $("recRun").textContent = fmtI(rec);
+  $("lgBase").textContent = fmtI(base);
+  $("lgBuf").textContent  = buffer.toFixed(2);
+  $("lgHand").textContent = fmtI(onHand);
+
+  // ── cutting ticket ──
+  const sizes = ["XS","S","M","L","XL"];
+  const tbody = $("ticket").querySelector("tbody");
+  tbody.innerHTML = "";
+  const colTot = [0,0,0,0];
+  let grand = 0;
+  sizes.forEach((sz,r)=>{
+    const tr = document.createElement("tr");
+    let rowTot = 0, cells = `<td>${sz} <span style="color:var(--ink-soft);font-weight:400">· ${sizeMix[r]}%</span></td>`;
+    styleMix.forEach((sm,c)=>{
+      const v = Math.round(rec * (sm/100) * (sizeMix[r]/100));
+      rowTot += v; colTot[c] += v; grand += v;
+      cells += `<td>${fmtI(v)}</td>`;
+    });
+    cells += `<td><strong>${fmtI(rowTot)}</strong></td>`;
+    tr.innerHTML = cells;
+    tbody.appendChild(tr);
+  });
+  const trT = document.createElement("tr");
+  trT.className = "total";
+  trT.innerHTML = `<td>Total</td>` + colTot.map(v=>`<td>${fmtI(v)}</td>`).join("") + `<td>${fmtI(grand)}</td>`;
+  tbody.appendChild(trT);
+
+  // ── fabric optimizer ──
+  const ydsNeeded = Math.round(rec * yieldYd * overage);
+  const premPx = basePx * prem;
+  const costA = ydsNeeded < moqYds ? ydsNeeded * premPx : ydsNeeded * basePx;
+  const pxA   = ydsNeeded < moqYds ? premPx : basePx;
+  const costB = Math.max(ydsNeeded, moqYds) * basePx;
+  const ydsB  = Math.max(ydsNeeded, moqYds);
+
+  $("fabMoqLbl").textContent  = fmtI(moqYds);
+  $("fabPremLbl").textContent = prem.toFixed(1) + "×";
+  $("costNeed").textContent = fmt$(costA);
+  $("detNeed").textContent  = `${fmtI(ydsNeeded)} yd @ $${pxA.toFixed(2)}/yd` + (ydsNeeded<moqYds?" (premium)":"");
+  $("costMoq").textContent  = fmt$(costB);
+  $("detMoq").textContent   = `${fmtI(ydsB)} yd @ $${basePx.toFixed(2)}/yd` + (ydsB>ydsNeeded?` — ${fmtI(ydsB-ydsNeeded)} yd spare for next cycle`:"");
+
+  const aBest = costA <= costB;
+  $("optNeed").className = "fab-opt" + (aBest?" best":"");
+  $("optMoq").className  = "fab-opt" + (!aBest?" best":"");
+  document.querySelectorAll(".best-badge").forEach(b=>b.remove());
+  const badge = document.createElement("div");
+  badge.className = "best-badge"; badge.textContent = "CHEAPER";
+  (aBest ? $("optNeed") : $("optMoq")).appendChild(badge);
+
+  if (ydsNeeded >= moqYds) {
+    $("fabSummary").innerHTML = `Your requirement of <b class="num">${fmtI(ydsNeeded)} yd</b> already clears the minimum — order at base price, no premium applies.`;
+  } else if (aBest) {
+    $("fabSummary").innerHTML = `At this volume, paying the premium on <b class="num">${fmtI(ydsNeeded)} yd</b> is <b class="num">${fmt$(costB-costA)}</b> cheaper than buying the full minimum. The crossover sits at ≈ <b class="num">${fmtI(Math.round(moqYds/prem))} yd</b> — above that, buy the minimum instead.`;
+  } else {
+    $("fabSummary").innerHTML = `Buying the full <b class="num">${fmtI(moqYds)} yd</b> minimum saves <b class="num">${fmt$(costA-costB)}</b> versus paying the premium — and banks <b class="num">${fmtI(ydsB-ydsNeeded)} yd</b> of fabric for the next production cycle.`;
+  }
+
+  // ── reordering: when & how much ──
+  const moAvg = base / 12;
+  const wkAvg = base / 52;                       // avg units sold per week
+  const reorderPt = Math.round(wkAvg * (leadWks + safeWks));
+  $("ltLbl").textContent = leadWks;
+
+  // weeks of stock left before hitting the reorder trigger, and before empty
+  const wksToOrder = wkAvg > 0 ? (onHand - reorderPt) / wkAvg : 0;
+  const wksToEmpty = wkAvg > 0 ? onHand / wkAvg : 0;
+  const dateFrom = w => new Date(Date.now() + Math.max(0,w) * 7 * 86400e3)
+      .toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+
+  const whenBox = $("whenBox"), whenV = $("whenVerdict"), whenN = $("whenNote");
+  whenBox.classList.remove("act-now","act-soon","act-ok");
+  if (wksToOrder <= 0) {
+    whenBox.classList.add("act-now");
+    whenV.textContent = "Order now";
+    whenN.textContent = `Stock is at or below the reorder point (${fmtI(reorderPt)} units). Every week's delay risks a stockout before the new batch lands.`;
+  } else if (wksToOrder <= 3) {
+    whenBox.classList.add("act-soon");
+    whenV.textContent = `Order by ${dateFrom(wksToOrder)}`;
+    whenN.textContent = `About ${wksToOrder.toFixed(1)} weeks of headroom left before the reorder point.`;
+  } else {
+    whenBox.classList.add("act-ok");
+    whenV.textContent = `Order around ${dateFrom(wksToOrder)}`;
+    whenN.textContent = `${wksToOrder.toFixed(1)} weeks of headroom before the reorder point — no action needed yet.`;
+  }
+
+  // how much: the recommended run already computed above
+  $("howMuch").textContent = fmtI(rec) + " units";
+  $("howMuchNote").textContent = `covers ≈ ${(rec/Math.max(moAvg,1)).toFixed(0)} months at the base sell-through of ${fmtI(moAvg)}/mo`;
+
+  // ── timeline: today → place order → stock out ──
+  const span = Math.max(wksToEmpty, 1);
+  const orderPct = Math.max(0, Math.min(100, (wksToOrder / span) * 100));
+  $("tlProgress").style.width = orderPct.toFixed(1) + "%";
+  $("tlOrder").style.left = orderPct.toFixed(1) + "%";
+
+  // hide the "Place order" marker label when it would collide with the Today
+  // marker (near 0%) or the Stock-out marker (near 100%)
+  const collides = orderPct < 12 || orderPct > 88;
+  $("tlOrder").classList.toggle("hide-label", collides);
+
+  // position + populate the middle scale label; hide it too when it would collide
+  const orderWkEl = $("tlOrderWk");
+  orderWkEl.style.left = orderPct.toFixed(1) + "%";
+  orderWkEl.textContent = wksToOrder <= 0 ? "order now" : `wk ${wksToOrder.toFixed(0)}`;
+  orderWkEl.classList.toggle("hide-label", collides);
+  $("tlEmptyWk").textContent = `wk ${wksToEmpty.toFixed(0)} · ${dateFrom(wksToEmpty)}`;
+
+  // ── economics ──
+  $("msPrice").textContent  = fmt$(price);
+  $("msCogs").textContent   = fmt$(cogs);
+  $("msMargin").textContent = Math.round((price-cogs)/price*100) + "%";
+  $("msRev").textContent    = fmt$(base * price);
+
+  // ── chart ──
+  const dsDown = monthly.map(v=>Math.round(v*scDown));
+  const dsBase = monthly.map(v=>Math.round(v));
+  const dsUp   = monthly.map(v=>Math.round(v*scUp));
+  if (chart) {
+    chart.data.datasets[0].data = dsUp;
+    chart.data.datasets[1].data = dsBase;
+    chart.data.datasets[2].data = dsDown;
+    chart.update("none");
+  } else {
+    chart = new Chart($("demandChart"), {
+      type:"line",
+      data:{
+        labels:MONTHS,
+        datasets:[
+          {label:"Upside", data:dsUp, borderColor:"#1A2438", backgroundColor:"rgba(26,36,56,.06)", fill:"+1", tension:.35, pointRadius:2.5, borderWidth:2},
+          {label:"Base", data:dsBase, borderColor:"#4A6491", backgroundColor:"rgba(74,100,145,.08)", fill:"+1", tension:.35, pointRadius:2.5, borderWidth:2.5},
+          {label:"Downside", data:dsDown, borderColor:"#9DB4D4", tension:.35, pointRadius:2.5, borderWidth:2},
+        ]
+      },
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        interaction:{mode:"index",intersect:false},
+        plugins:{
+          legend:{labels:{font:{family:"Archivo",size:11},boxWidth:14,boxHeight:3}},
+          tooltip:{
+            backgroundColor:"#1A2438", titleFont:{family:"IBM Plex Mono"}, bodyFont:{family:"IBM Plex Mono",size:11},
+            callbacks:{label:c=>` ${c.dataset.label}: ${fmtI(c.parsed.y)} units`}
+          }
+        },
+        scales:{
+          x:{grid:{display:false},ticks:{font:{family:"IBM Plex Mono",size:10}}},
+          y:{beginAtZero:true,grid:{color:"#E4E9F1"},ticks:{font:{family:"IBM Plex Mono",size:10},callback:v=>fmtI(v)}}
+        }
+      }
+    });
+  }
+}
+
+document.querySelectorAll("input").forEach(el=>el.addEventListener("input",calc));
+calc();
+</script>
+</body>
+</html>
